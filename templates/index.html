@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Juan Camilo Pérez Peña</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='nocturne.css') }}">
+  <style>
+    /* ── Design tokens from config.py ── */
+    :root {
+      --color-bg:      {{ cfg.COLOR_BG }};
+      --color-surface: {{ cfg.COLOR_SURFACE }};
+      --color-text:    {{ cfg.COLOR_TEXT }};
+      --color-accent:  {{ cfg.COLOR_ACCENT }};
+      --color-accent-2: {{ cfg.COLOR_ACCENT2 }};
+      --color-section: {{ cfg.COLOR_SECTION }};
+      --color-divider: {{ cfg.COLOR_DIVIDER }};
+
+      --color-neutral-100: {{ cfg.COLOR_NEUTRAL_100 }};
+      --color-neutral-200: {{ cfg.COLOR_NEUTRAL_200 }};
+      --color-neutral-300: {{ cfg.COLOR_NEUTRAL_300 }};
+      --color-neutral-400: {{ cfg.COLOR_NEUTRAL_400 }};
+      --color-neutral-500: {{ cfg.COLOR_NEUTRAL_500 }};
+      --color-neutral-600: {{ cfg.COLOR_NEUTRAL_600 }};
+      --color-neutral-700: {{ cfg.COLOR_NEUTRAL_700 }};
+      --color-neutral-800: {{ cfg.COLOR_NEUTRAL_800 }};
+      --color-neutral-900: {{ cfg.COLOR_NEUTRAL_900 }};
+
+      --color-accent-100: {{ cfg.COLOR_ACCENT_100 }};
+      --color-accent-200: {{ cfg.COLOR_ACCENT_200 }};
+      --color-accent-300: {{ cfg.COLOR_ACCENT_300 }};
+      --color-accent-400: {{ cfg.COLOR_ACCENT_400 }};
+      --color-accent-500: {{ cfg.COLOR_ACCENT_500 }};
+      --color-accent-600: {{ cfg.COLOR_ACCENT_600 }};
+      --color-accent-700: {{ cfg.COLOR_ACCENT_700 }};
+      --color-accent-800: {{ cfg.COLOR_ACCENT_800 }};
+      --color-accent-900: {{ cfg.COLOR_ACCENT_900 }};
+
+      --font-heading:        {{ cfg.FONT_HEADING }};
+      --font-heading-weight: {{ cfg.FONT_HEADING_WEIGHT }};
+      --font-body:           {{ cfg.FONT_BODY }};
+
+      --space-1: {{ cfg.SPACE_1 }};
+      --space-2: {{ cfg.SPACE_2 }};
+      --space-3: {{ cfg.SPACE_3 }};
+      --space-4: {{ cfg.SPACE_4 }};
+      --space-6: {{ cfg.SPACE_6 }};
+      --space-8: {{ cfg.SPACE_8 }};
+
+      --radius-sm: {{ cfg.RADIUS_SM }};
+      --radius-md: {{ cfg.RADIUS_MD }};
+      --radius-lg: {{ cfg.RADIUS_LG }};
+
+      --shadow-sm: {{ cfg.SHADOW_SM }};
+      --shadow-md: {{ cfg.SHADOW_MD }};
+      --shadow-lg: {{ cfg.SHADOW_LG }};
+    }
+
+    body { margin: 0; overflow-x: hidden; }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    /* Centered content wrapper */
+    .page-section {
+      max-width: {{ cfg.CONTENT_MAX_WIDTH }};
+      margin: 0 auto;
+      width: 100%;
+      padding-left: {{ cfg.SECTION_PADDING_H }};
+      padding-right: {{ cfg.SECTION_PADDING_H }};
+    }
+
+    /* Section reveal — starts hidden, JS adds .is-visible */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+
+    /* Experience cards start invisible; JS animates them on scroll */
+    .exp-card { opacity: 0; transition: none; }
+
+    /* Experience dot */
+    .exp-dot {
+      position: absolute;
+      left: 50%;
+      top: 26px;
+      transform: translate(-50%, -50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--color-neutral-700);
+      transition: all 0.5s ease;
+      z-index: 2;
+    }
+    .exp-dot.active {
+      background: var(--color-accent);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    }
+
+    /* Profile photo placeholder */
+    .profile-placeholder {
+      width: 100%;
+      height: 100%;
+      background: var(--color-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-neutral-600);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loader overlay -->
+<div id="loader" style="position:fixed;inset:0;background:var(--color-bg);z-index:50;transition:opacity 0.6s ease;">
+  <canvas id="loader-canvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  <div style="position:absolute;bottom:14%;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-neutral-500)">
+    {% if lang == "es" %}Cargando{% else %}Loading{% endif %}
+  </div>
+</div>
+
+<!-- Background canvas -->
+<canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none"></canvas>
+
+<!-- Navbar — full-width band, inner wrapper respects max-width -->
+<nav style="position:fixed;top:0;right:0;left:0;z-index:20;background:color-mix(in srgb, var(--color-bg) 78%, transparent);backdrop-filter:blur(8px);">
+  <div class="page-section nav" style="padding-top:{{ cfg.NAV_PADDING_V }};padding-bottom:{{ cfg.NAV_PADDING_V }};">
+    <div class="nav-brand">JCP<span style="color:var(--color-accent)">.</span></div>
+    <a href="/?lang={{ other_lang }}" class="btn btn-ghost" style="margin-left:auto">{{ lang_label }}</a>
+  </div>
+</nav>
+
+<!-- Page content -->
+<div style="position:relative;z-index:1">
+
+  <!-- ── HERO ── -->
+  <section id="hero" style="min-height:{{ cfg.HERO_MIN_HEIGHT }};display:flex;flex-direction:column;justify-content:center;">
+    <div class="page-section" style="display:flex;flex-direction:column;justify-content:center;min-height:{{ cfg.HERO_MIN_HEIGHT }};">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.hero.eyebrow }}</div>
+      <h1 style="font-size:clamp(42px,8vw,104px);line-height:0.98;margin:0 0 var(--space-6) 0">{{ t.hero.title }}</h1>
+      <p style="font-size:clamp(18px,2.4vw,25px);color:var(--color-text);max-width:680px;margin:0 0 var(--space-4) 0;font-weight:500">{{ t.hero.subtitle }}</p>
+      <p class="text-muted" style="font-size:16px;max-width:560px;line-height:1.6;margin:0 0 var(--space-8) 0">{{ t.hero.desc }}</p>
+      <div style="display:flex;gap:var(--space-4);flex-wrap:wrap">
+        <a href="{{ mailto_href }}" class="btn btn-primary" style="font-size:15px;padding:14px 26px">
+          {{ t.hero.ctaPrimary }}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="19" y2="12"></line><polyline points="13 6 19 12 13 18"></polyline></svg>
+        </a>
+        <a href="{{ url_for('static', path='assets/CV_Juan_Camilo_Perez.pdf') }}" download class="btn btn-secondary" style="font-size:15px;padding:14px 26px">{{ t.hero.ctaSecondary }}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ABOUT ── -->
+  <section data-reveal="about" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+    <div class="page-section" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:64px;align-items:start;">
+      <div>
+        <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.about.label }}</div>
+        <h2 style="font-size:clamp(28px,3.6vw,42px);margin:0 0 var(--space-6) 0">{{ t.about.title }}</h2>
+        <p class="text-muted" style="font-size:16px;line-height:1.75;white-space:pre-line;max-width:560px">{{ t.about.body }}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-6)">
+        <div class="lighten" style="width:100%;aspect-ratio:4/5;border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface)">
+          <!-- <div class="profile-placeholder">Foto de perfil</div> -->
+          <img src="{{ url_for('static', path='assets/FotoJuan.JPEG') }}" alt="Juan Camilo Pérez" style="width:100%;height:100%;object-fit:cover;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--color-divider)">
+          {% for f in t.about.facts %}
+          <div style="background:var(--color-bg);padding:var(--space-4)">
+            <div class="text-muted" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px">{{ f.label }}</div>
+            <div style="font-size:15px;font-weight:500">{{ f.value }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ZUHE ENERGY ── -->
+  <section data-reveal="zuhe" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+
+    <div class="page-section" style="margin-bottom:var(--space-8);">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.zuhe.label }}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:20px;margin-bottom:var(--space-8)">
+        <h2 style="font-size:clamp(32px,5vw,60px);margin:0">{{ t.zuhe.title }}</h2>
+        <div class="text-muted" style="font-size:13px;text-align:right">
+          <div>{{ t.zuhe.role }}</div>
+          <div>{{ t.zuhe.period }}</div>
+        </div>
+      </div>
+      <p class="text-muted" style="font-size:17px;line-height:1.75;max-width:700px;margin:0">{{ t.zuhe.desc }}</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="page-section" style="display:grid;grid-template-columns:repeat(3,1fr);padding:40px 0;margin-bottom:var(--space-8);">
+      {% for s in t.zuhe.stats %}
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;{% if not loop.first %}border-left:1px solid var(--color-divider);{% endif %}">
+        <div style="
+          font-size:clamp(44px,5.5vw,80px);
+          font-weight:500;
+          line-height:1;
+          background:linear-gradient(140deg,#ffffff 10%,#9184d9 100%);
+          -webkit-background-clip:text;
+          -webkit-text-fill-color:transparent;
+          background-clip:text;
+          filter:drop-shadow(0 0 22px rgba(145,132,217,0.55));
+        ">{{ s.value }}</div>
+        <div style="font-size:13px;color:var(--color-accent-300);margin-top:12px;letter-spacing:0.04em">{{ s.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="page-section" style="display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;">
+      {% for b in t.zuhe.bullets %}
+      <div style="display:flex;gap:12px;font-size:15px;color:var(--color-text);line-height:1.5">
+        <div style="min-width:5px;min-height:5px;width:5px;height:5px;border-radius:50%;background:var(--color-accent);margin-top:9px;flex-shrink:0"></div>
+        {{ b }}
+      </div>
+      {% endfor %}
+    </div>
+
+  </section>
+
+  <!-- ── EXPERIENCE ── -->
+  <section id="exp-section" data-reveal="experience" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+    <div class="page-section">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.experience.label }}</div>
+      <h2 style="font-size:clamp(28px,3.6vw,42px);margin:0 0 var(--space-8) 0">{{ t.experience.title }}</h2>
+
+      <div style="position:relative;padding-top:8px">
+        <!-- Timeline line -->
+        <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--color-divider);transform:translateX(-50%)"></div>
+        <!-- Progress bar -->
+        <div id="exp-progress" style="position:absolute;left:50%;top:0;width:2px;height:0%;transform:translateX(-50%);background:linear-gradient(180deg,var(--color-accent-300),var(--color-accent-600));box-shadow:0 0 10px color-mix(in srgb, var(--color-accent) 50%, transparent);"></div>
+
+        {% for r in exp_roles %}
+        <div data-reveal="exp-{{ r.index }}" style="position:relative;display:grid;grid-template-columns:1fr 1fr;margin-bottom:56px;min-height:40px;">
+          <div class="exp-dot" data-index="{{ r.index }}"></div>
+          <div class="exp-box" style="position:relative;{% if r.even %}grid-column:1;justify-self:end;margin-right:7%;{% else %}grid-column:2;justify-self:start;margin-left:7%;{% endif %}width:88%;">
+            <canvas class="exp-canvas" style="position:absolute;inset:-40px;pointer-events:none;z-index:3"></canvas>
+            <div class="card elev-sm exp-card" style="position:relative;z-index:1">
+              <div class="text-muted" style="font-size:12px;margin-bottom:4px">{{ r.period }}</div>
+              <div class="card-title">{{ r.role }}</div>
+              <div style="font-size:13px;color:var(--color-accent-300);font-weight:500;margin-bottom:6px">{{ r.company }} · {{ r.location }}</div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                {% for b in r.bullets %}
+                <div class="card-body" style="margin:0">— {{ b }}</div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROJECTS ── -->
+  <section data-reveal="projects" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+    <div class="page-section">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.projects.label }}</div>
+      <h2 style="font-size:clamp(28px,3.6vw,42px);margin:0 0 var(--space-8) 0">{{ t.projects.title }}</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)">
+        {% for p in t.projects['items'] %}
+        <div class="card elev-sm" style="padding:var(--space-6)">
+          <div style="font-size:32px;font-weight:500;color:var(--color-accent-300);margin-bottom:var(--space-3)">{{ p.metric }}</div>
+          <div class="card-title" style="margin-bottom:6px">{{ p.name }}</div>
+          <div class="card-body" style="margin:0">{{ p.desc }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SKILLS ── -->
+  <section data-reveal="skills" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+    <div class="page-section">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.skills.label }}</div>
+      <h2 style="font-size:clamp(28px,3.6vw,42px);margin:0 0 var(--space-8) 0">{{ t.skills.title }}</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-8)">
+        {% for c in t.skills.categories %}
+        <div>
+          <div style="font-size:14px;font-weight:500;margin-bottom:var(--space-4);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-divider)">{{ c.name }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">
+            {% for tag in c.tags %}
+            <div class="tag tag-outline">{{ tag }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ── EDUCATION ── -->
+  <section data-reveal="education" style="padding:{{ cfg.SECTION_PADDING_V }} 0;">
+    <div class="page-section" style="display:grid;grid-template-columns:1fr 1fr;gap:64px;">
+      <div>
+        <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.education.label }}</div>
+        <h2 style="font-size:clamp(26px,3.2vw,36px);margin:0 0 var(--space-6) 0">{{ t.education.title }}</h2>
+        <div style="display:flex;flex-direction:column;gap:var(--space-6)">
+          {% for e in t.education['items'] %}
+          <div>
+            <div style="font-size:15px;font-weight:500">{{ e.name }}</div>
+            <div class="text-muted" style="font-size:13px;margin-top:4px">{{ e.school }} · {{ e.period }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.education.certsLabel }}</div>
+        <h2 style="font-size:clamp(26px,3.2vw,36px);margin:0 0 var(--space-6) 0;visibility:hidden">.</h2>
+        <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+          {% for cert in t.education.certs %}
+          <div class="text-muted" style="font-size:14px;line-height:1.4">{{ cert }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CONTACT ── -->
+  <section data-reveal="contact" style="padding:{{ cfg.CONTACT_PADDING_TOP }} 0 {{ cfg.CONTACT_PADDING_BOT }};">
+    <div class="page-section">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-accent);margin-bottom:var(--space-6);font-weight:500">{{ t.contact.label }}</div>
+      <h2 style="font-size:clamp(34px,6vw,68px);margin:0 0 var(--space-6) 0;max-width:900px">{{ t.contact.title }}</h2>
+      <p class="text-muted" style="font-size:17px;max-width:560px;margin:0 0 var(--space-8) 0;line-height:1.6">{{ t.contact.body }}</p>
+      <div style="display:flex;gap:var(--space-4);flex-wrap:wrap;margin-bottom:60px">
+        <a href="{{ mailto_href }}" class="btn btn-primary" style="font-size:15px;padding:16px 30px">
+          {{ t.contact.ctaMail }}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="19" y2="12"></line><polyline points="13 6 19 12 13 18"></polyline></svg>
+        </a>
+        <a href="{{ wa_href }}" target="_blank" class="btn btn-secondary" style="font-size:15px;padding:16px 30px">{{ t.contact.ctaWa }}</a>
+      </div>
+      <div class="text-muted" style="display:flex;gap:36px;flex-wrap:wrap;font-size:13px;border-top:1px solid var(--color-divider);padding-top:var(--space-6)">
+        <div>{{ t.contact.location }}</div>
+        <a href="{{ cfg.SITE_LINKEDIN }}" target="_blank">LinkedIn</a>
+        <div>{{ cfg.SITE_PHONE }}</div>
+        <div>{{ cfg.SITE_EMAIL }}</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="{{ url_for('static', path='site.js') }}"></script>
+</body>
+</html>
