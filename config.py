@@ -5,7 +5,7 @@ SECTION_PADDING_H   = "6vw"       # padding horizontal del contenedor
 NAV_PADDING_V       = "16px"
 CONTACT_PADDING_TOP = "70px"
 CONTACT_PADDING_BOT = "50px"
-HERO_MIN_HEIGHT     = "82vh"
+HERO_MIN_HEIGHT     = "calc(82vh - 76px)"
 
 # ── Escala de espaciado ───────────────────────────────────────────────────
 SPACE_1 = "2.8px"
